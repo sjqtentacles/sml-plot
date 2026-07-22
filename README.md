@@ -1,5 +1,7 @@
 # sml-plot
 
+[![CI](https://github.com/sjqtentacles/sml-plot/actions/workflows/ci.yml/badge.svg)](https://github.com/sjqtentacles/sml-plot/actions/workflows/ci.yml)
+
 Charting to PNG in pure Standard ML — line, bar, scatter, and histogram plots
 rendered straight onto an [`sml-image`](https://github.com/sjqtentacles/sml-image)
 RGBA8 raster, with automatic axis ranges, "nice"-number tick selection,
