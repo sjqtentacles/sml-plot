@@ -181,6 +181,12 @@ struct
                   = (54, 184))
       val () = total "histogram range that overflows" (fn () =>
                  draw (200, 150, [P.Hist [~1.7E308, 1.7E308, 0.0]]))
+      (* one unit of x is billions of pixels, or infinitely many, here *)
+      val () = List.app (fn (name, d) =>
+                 H.check ("x range of " ^ name ^ " is drawn corner to corner")
+                   (xSpan (draw (200, 150, [P.Line [(0.0, 0.0), (d, 1.0)]])) cyan = (54, 184)
+                    handle _ => false))
+                 [("1e-9", 1E~9), ("1e-308", 1E~308)]
       val () = H.check "pie total that overflows"
                  (same ((200, 200, [P.Pie [("a", 1.5E308), ("b", 1.5E308)]])
                        , draw (200, 200, [P.Pie [("a", 1.0), ("b", 1.0)]])))
@@ -250,6 +256,15 @@ struct
       val () = H.check "wedge labels are drawn"
                  (#data (pie [("apples", 3.0), ("pears", 1.0)])
                   <> #data (pie [("grapes", 3.0), ("pears", 1.0)]))
+      (* the panel is 250 px wide and the first wedge fills the top half too *)
+      val longLbl = pie [(CharVector.tabulate (60, fn _ => #"m"), 1.0), ("b", 3.0)]
+      val () = H.check "a long wedge label leaves the left half of the panel to the pie"
+                 (count longLbl (rgb (224, 230, 242)) (54, 18, 179, 198) = 0
+                  andalso countColor longLbl amber > 5000)
+      val () = H.check "a long wedge label is cut before its percentage"
+                 (#data longLbl = #data (pie [(CharVector.tabulate (40, fn _ => #"m"), 1.0), ("b", 3.0)])
+                  andalso #data longLbl
+                          <> #data (pie [(CharVector.tabulate (60, fn _ => #"m"), 2.0), ("b", 6.1)]))
       val seven = draw (200, 200, [P.Pie (List.tabulate (7, fn _ => ("", 1.0)))])
       val c0 = countColor seven cyan and c1 = countColor seven amber
       val () = H.check "first and last of seven wedges differ in colour"

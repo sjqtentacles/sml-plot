@@ -523,22 +523,27 @@ struct
 
             (* category labels: one tick per bar slot.  A label is cut to its
                slot, less a gap; slots too narrow for about three characters share, only
-               every `stride`-th being labelled. *)
-            val slotW = fx 1.0 - fx 0.0
-            fun strideFrom k = if real k * slotW >= 22.0 orelse k >= W then k
-                               else strideFrom (k + 1)
-            val stride = strideFrom 1
-            val labelW = Real.floor (real stride * slotW) - 4
-            fun doSlots (_, [], im) = im
-              | doSlots (i, lbl :: rest, im) =
-                  let
-                    val xx = px (real i)
-                    val im = xTick (xx, im)
-                    val im = if i mod stride = 0
-                             then xLabel (xx, truncateTo labelW lbl, im) else im
-                  in doSlots (i + 1, rest, im) end
+               every `stride`-th being labelled.  Only for a categorical axis:
+               one unit of a tiny numeric range can be too many pixels for an
+               int. *)
+            fun drawCategories im =
+              let
+                val slotW = fx 1.0 - fx 0.0
+                fun strideFrom k = if real k * slotW >= 22.0 orelse k >= W then k
+                                   else strideFrom (k + 1)
+                val stride = strideFrom 1
+                val labelW = Real.floor (real stride * slotW) - 4
+                fun doSlots (_, [], im) = im
+                  | doSlots (i, lbl :: rest, im) =
+                      let
+                        val xx = px (real i)
+                        val im = xTick (xx, im)
+                        val im = if i mod stride = 0
+                                 then xLabel (xx, truncateTo labelW lbl, im) else im
+                      in doSlots (i + 1, rest, im) end
+              in doSlots (0, categories, im) end
           in
-            if categorical then doSlots (0, categories, img)
+            if categorical then drawCategories img
             else foldl doX img (#ticks xFit)
           end
 
@@ -554,15 +559,19 @@ struct
             val img = R.rect img { x = plotX0, y = plotY0, w = plotW, h = plotH } cBorder
           in img end
 
-      (* --- legend layout: one row per series, or per wedge of a pie --- *)
+      (* --- legend layout: one row per series, or per wedge of a pie.  A wedge
+         label is cut so that the box takes at most half the panel and the
+         percentage stays visible. --- *)
       fun legendRows (_, []) = []
         | legendRows (i, Pie cells :: rest) =
             let
               val n = List.length cells
               fun row (_, []) = []
                 | row (j, (lbl, share) :: more) =
-                    (wedgeColor (j, n), lbl ^ " " ^ fmtNum (100.0 * share, 1) ^ "%")
-                    :: row (j + 1, more)
+                    let
+                      val pct = " " ^ fmtNum (100.0 * share, 1) ^ "%"
+                      val room = plotW div 2 - 28 - textWidth pct
+                    in (wedgeColor (j, n), truncateTo room lbl ^ pct) :: row (j + 1, more) end
             in row (0, pieShares cells) @ legendRows (i + 1, rest) end
         | legendRows (i, s :: rest) =
             (seriesColor i, seriesLabel s) :: legendRows (i + 1, rest)

@@ -29,7 +29,7 @@ sig
      several `Bar` series stand side by side in each slot, which takes its label
      from the first of them.  `Hist` bins its samples into equal-width buckets
      over their range.  The labels of a `Pie` appear in the legend with their
-     percentages; a chart of pies only has no axes. *)
+     percentages, cut to keep the legend within half the panel; a chart of pies only has no axes. *)
   datatype series =
       Line    of (real * real) list   (* connected points, in list order *)
     | Bar     of (string * real) list (* labelled bars from a zero baseline *)

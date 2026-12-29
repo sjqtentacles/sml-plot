@@ -27,7 +27,7 @@ across compilers.*
 
 ## Status
 
-- 119 assertions, green on MLton and Poly/ML.
+- 123 assertions, green on MLton and Poly/ML.
 - Basis-library only; deterministic across compilers (PNG output is
   byte-identical run to run **and** between MLton and Poly/ML).
 - Vendors `sml-font` + `sml-raster` + `sml-image` (and their deps `sml-inflate`,
@@ -120,7 +120,8 @@ equal-width buckets.
 y-range. `Pie` is not plotted against the numeric axes: it draws labelled
 wedges centred in the plot area, each sized by its `|value|` as a fraction of
 the total and filled with its own palette colour. The legend has one row per
-wedge with its label and percentage, and a chart of pies only has no axes. The area fill is composed
+wedge with its label (cut to keep the legend within half the panel) and
+percentage, and a chart of pies only has no axes. The area fill is composed
 from integer-projected polygons, so it is byte-identical across compilers.
 
 ### Pure layout maths (exposed and unit-tested)
