@@ -27,7 +27,7 @@ across compilers.*
 
 ## Status
 
-- 58 assertions, green on MLton and Poly/ML.
+- 119 assertions, green on MLton and Poly/ML.
 - Basis-library only; deterministic across compilers (PNG output is
   byte-identical run to run **and** between MLton and Poly/ML).
 - Vendors `sml-font` + `sml-raster` + `sml-image` (and their deps `sml-inflate`,
@@ -108,16 +108,19 @@ val render : chart -> Image.image
 it (e.g. `Image.encodePng`). `series` are drawn back-to-front in list order.
 Degenerate inputs are handled gracefully: empty series render an empty framed
 panel, flat data is padded to a unit range, and non-positive sizes clamp to a
-`1x1` image. Numeric series (`Line`, `Scatter`, `Hist`) share one numeric
+`1x1` image. NaN and infinite values are left out: a line or area breaks at them,
+and a point, bar, sample or wedge is not drawn. Numeric series (`Line`, `Scatter`, `Hist`) share one numeric
 x-axis; `Bar` is laid out at integer slots `0, 1, 2, …` with each label centred
-under its bar; `Hist` bins its samples into `ceil(sqrt n)` (capped at 20)
+under its slot in place of the x-axis numbers (cut to the slot width), and
+several `Bar` series stand side by side in each slot; `Hist` bins its samples into `ceil(sqrt n)` (capped at 20)
 equal-width buckets.
 
 `Area` draws a `Line` whose region down to the `y = 0` baseline is filled
 (a closed filled path through the data points), so 0 is always included in the
 y-range. `Pie` is not plotted against the numeric axes: it draws labelled
 wedges centred in the plot area, each sized by its `|value|` as a fraction of
-the total and filled with its own palette colour. The area fill is composed
+the total and filled with its own palette colour. The legend has one row per
+wedge with its label and percentage, and a chart of pies only has no axes. The area fill is composed
 from integer-projected polygons, so it is byte-identical across compilers.
 
 ### Pure layout maths (exposed and unit-tested)
@@ -133,7 +136,7 @@ bit-stable across compilers.
 | `niceNum` | `real * bool -> real` | nearest (`true`) / next-up (`false`) `1·2·5`×10ⁿ value (Heckbert) |
 | `niceAxis` | `real * real * int -> {lo:real, hi:real, step:real}` | rounded-out bounds + tick step for ~`target` ticks |
 | `ticks` | `real * real * int -> real list` | the tick values for `niceAxis` |
-| `extent` | `real list -> real * real` | `(min,max)`; `[]`→`(0,1)`, flat data padded by 1 |
+| `extent` | `real list -> real * real` | `(min,max)` of the finite values; `[]`→`(0,1)`, flat data padded by 1 |
 | `project` | `{dlo,dhi,plo,phi:real} -> real -> real` | linear map of data→pixel; swap `plo`/`phi` to invert the y-axis |
 
 ```sml
@@ -150,7 +153,10 @@ Plot.project { dlo=0.0, dhi=10.0, plo=0.0, phi=100.0 } 5.0   (* = 50.0 *)
   `Real.round`, whose tie-to-even rounding has historically differed between
   compilers), so identical data yields a byte-identical image on MLton and
   Poly/ML.
-- **Colours**: a fixed six-colour palette is assigned to series by index; the
+- **Tick labels**: fixed-point, or `2.5e9` style when the step is below `1e-6` or
+  a tick is `1e7` or more. The left margin grows to fit the y labels, and an axis
+  gets fewer ticks when its labels would run into each other.
+- **Colours**: a fixed ten-colour palette is assigned to series by index; the
   legend mirrors it.
 
 ## Build & test
